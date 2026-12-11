@@ -188,7 +188,7 @@ export default function Home() {
   );
 
   /**
-   * 文ごとに音声を直接でリクエストしながら再生する
+   * 返答の音声を再生する
    */
   const handleSpeakAi = useCallback(
     async (
@@ -281,12 +281,14 @@ export default function Home() {
       let receivedMessage = "";
       let aiTextLog = "";
       let tag = "";
+      let firstSpeechTag = "";
       let replyGreeting: string | undefined;
       const sentences: string[] = [];
 
       async function publishSentence(rawSentence: string) {
         const sentence = rawSentence.trim();
         if (!sentence) return;
+        if (!sentences.length) firstSpeechTag = tag;
         sentences.push(sentence);
         aiTextLog += `${tag} ${sentence} `;
 
@@ -297,13 +299,6 @@ export default function Home() {
         }
         const reply = sentences.join(" ");
         setAssistantMessage(replyGreeting ? `${replyGreeting} ${reply}` : reply);
-
-        // 括弧内は画面と履歴に残し、音声合成に渡す文からだけ除く。
-        const spoken = replyForSpeech(sentence);
-        if (/[\p{L}\p{N}]/u.test(spoken)) {
-          const [talk] = textsToScreenplay([`${tag} ${spoken}`], koeiroParam);
-          void handleSpeakAi(talk, elevenLabsKey, elevenLabsParam);
-        }
       }
 
       try {
@@ -331,6 +326,13 @@ export default function Home() {
         console.error(e);
       } finally {
         reader.releaseLock();
+      }
+
+      // 音声を1回答分まとめて作り、文と文の間で再生が途切れないようにする。
+      const spokenReply = replyForSpeech(sentences.join(" "));
+      if (/[\p{L}\p{N}]/u.test(spokenReply)) {
+        const [talk] = textsToScreenplay([`${firstSpeechTag} ${spokenReply}`], koeiroParam);
+        void handleSpeakAi(talk, elevenLabsKey, elevenLabsParam);
       }
 
       // アシスタントの返答をログに追加
