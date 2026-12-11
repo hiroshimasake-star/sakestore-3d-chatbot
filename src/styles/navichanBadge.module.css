@@ -1,112 +1,79 @@
 .tray {
   display: grid;
-  grid-template-areas:
-    "badge"
-    "reply";
-  align-items: end;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  margin-inline: auto;
+  max-width: 56rem;
+  padding: 0 max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left));
 }
 
-.tray > .badge { grid-area: badge; }
+.replyHeading {
+  display: grid;
+  justify-items: center;
+  padding: 5px 10px;
+  background: #ffe3eb;
+  color: #532839;
+}
 
-.reply {
-  grid-area: reply;
-  min-width: 0;
-  max-height: 24svh;
+.replyBody {
+  max-height: 18svh;
   overflow: auto;
   overscroll-behavior-y: contain;
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 900px) {
-  .tray {
-    grid-template-areas: "reply badge";
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-}
-
 .badge {
-  flex: 0 0 auto;
-  align-self: flex-end;
-  justify-self: end;
-  width: clamp(112px, 36vw, 148px);
-  margin: 0 max(12px, env(safe-area-inset-right)) 10px 12px;
+  max-width: 100%;
   font-size: .875rem;
 }
 
 .badge img {
   display: block;
-  width: 100%;
-  max-height: min(120px, 24svh);
+  max-width: min(156px, 100%);
+  max-height: min(38px, 8svh);
   object-fit: contain;
-  object-position: right bottom;
 }
 
 .standard {
-  display: grid;
-  justify-items: center;
-  gap: .25em;
-  padding: .4em .55em .55em;
-  border: 2px solid #152d49;
-  border-radius: 1em;
+  display: flex;
+  align-items: center;
+  gap: .45em;
+  padding: .25em .7em;
+  border: 1px solid #edd3d9;
+  border-radius: 999px;
   background: #fff;
-  box-shadow: 0 3px 8px #162b3b30;
   color: #132b46;
-  line-height: 1.2;
-  text-align: center;
+  line-height: 1.25;
 }
+
+.standard > span:first-child {
+  flex: 0 0 auto;
+  width: .85em;
+  height: 1.12em;
+}
+
+.standard strong { font-weight: 750; }
 
 .role {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: .35em;
-  padding-bottom: .28em;
-  border-bottom: 1px solid #edbbbb;
+  padding-left: .55em;
+  border-left: 1px solid #edd3d9;
+  color: #514353;
   font-size: .85em;
-  font-weight: 750;
-}
-
-.role > span { width: .85em; height: 1.12em; }
-.standard strong { font-size: 1.5em; font-weight: 800; }
-.guide {
-  border-radius: 999px;
-  padding: .25em .45em;
-  background: #e6f1cf;
-  color: #24502d;
-  font-size: .68em;
-  font-weight: 700;
+  font-weight: 650;
 }
 
 .preview {
   display: grid;
-  align-items: end;
-  min-height: 110px;
-  padding: 12px 0 2px;
+  place-items: center;
+  min-height: 70px;
+  padding: 10px;
   border-radius: 14px;
   background: #ffb9bf;
 }
 
 @media (min-width: 768px) {
-  .badge:not([data-preview="phone"]) {
-    width: clamp(190px, 26vw, 360px);
-    margin-right: max(20px, env(safe-area-inset-right));
-    font-size: clamp(.875rem, 1.6vw, 1.5rem);
-  }
-
-  .badge:not([data-preview="phone"]) img { max-height: min(210px, 26svh); }
+  .badge:not([data-preview="phone"]) { font-size: .9375rem; }
 }
 
-.badge[data-preview="desktop"] {
-  width: min(65%, 350px);
-  font-size: 1.125rem;
-}
-
-@media (min-width: 768px) and (min-height: 520px) {
-  .badge:not([data-preview="phone"]) .standard {
-    aspect-ratio: 1.85;
-    align-content: center;
-  }
-
-  .badge:not([data-preview="phone"]) .standard strong { font-size: 1.75em; }
-}
+.badge[data-preview="desktop"] { font-size: .9375rem; }

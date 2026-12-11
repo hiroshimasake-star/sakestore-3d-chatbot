@@ -395,6 +395,9 @@ export default function Home() {
     localStorage.setItem('openRouterKey', newKey);
   };
 
+  const badge = (startScreen ?? defaultStartScreen).badge;
+  const nameBadge = badge.mode === "hidden" ? null : <NavichanNameBadge badge={badge} />;
+
   return (
     <div className={`${m_plus_2.variable} ${montserrat.variable}`}>
       <Meta />
@@ -435,10 +438,9 @@ export default function Home() {
             onChatProcessStart={handleSendChat}
             aboveInput={!showChatLog && (
               <div className={badgeStyles.tray}>
-                {assistantMessage && (
-                  <div className={badgeStyles.reply}><AssistantText message={assistantMessage} /></div>
-                )}
-                <NavichanNameBadge badge={(startScreen ?? defaultStartScreen).badge} />
+                {assistantMessage ? (
+                  <AssistantText message={assistantMessage} heading={nameBadge} />
+                ) : nameBadge}
               </div>
             )}
           />

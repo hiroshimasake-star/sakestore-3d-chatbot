@@ -19,9 +19,9 @@ export function NavichanNameBadge({ badge, preview }: {
           onError={() => setFailedImage(badge.image)} />
       ) : (
         <div className={styles.standard}>
-          <span className={styles.role}><BeginnerMark />新人スタッフ</span>
+          <BeginnerMark />
           <strong>ナビちゃん</strong>
-          <span className={styles.guide}>お酒選びをご案内します</span>
+          <span className={styles.role}>新人スタッフ</span>
         </div>
       )}
     </div>
