@@ -1,10 +1,28 @@
 .tray {
-  display: flex;
-  flex-direction: column;
-  max-height: 65svh;
+  display: grid;
+  grid-template-areas:
+    "badge"
+    "reply";
+  align-items: end;
 }
 
-.reply { min-height: 0; overflow-y: auto; }
+.tray > .badge { grid-area: badge; }
+
+.reply {
+  grid-area: reply;
+  min-width: 0;
+  max-height: 24svh;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .tray {
+    grid-template-areas: "reply badge";
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
 
 .badge {
   flex: 0 0 auto;
