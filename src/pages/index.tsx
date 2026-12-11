@@ -1,3 +1,5 @@
+import { replyForSpeech, replySentenceEnd } from "@/features/messages/replyText";
+import type { ChatSource } from "@/lib/navichanChatSources";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import VrmViewer from "@/components/vrmViewer";
 import { NavichanStartCard } from "@/components/navichanStartCard";
@@ -112,6 +114,7 @@ export default function Home() {
   const [chatProcessing, setChatProcessing] = useState(false);
   const [chatLog, setChatLog] = useState<Message[]>([]);
   const [assistantMessage, setAssistantMessage] = useState("");
+  const [assistantSources, setAssistantSources] = useState<ChatSource[]>([]);
   const hasDisplayedReply = useRef(false);
   const [backgroundImage, setBackgroundImage] = useState<string>('');
   const [restreamTokens, setRestreamTokens] = useState<any>(null);
@@ -232,6 +235,7 @@ export default function Home() {
       if (!newMessage?.trim()) return;
 
       setChatProcessing(true);
+      setAssistantSources([]);
       // Add user's message to chat log
       const messageLog: Message[] = [
         ...chatLog,
@@ -262,7 +266,7 @@ export default function Home() {
             .then((data) => typeof data?.greeting === "string" ? data.greeting : "")
             .catch(() => "");
 
-      const stream = await getChatResponseStream(processedMessages, openAiKey, localOpenRouterKey).catch(
+      const stream = await getChatResponseStream(processedMessages, openAiKey, localOpenRouterKey, setAssistantSources).catch(
         (e) => {
           console.error(e);
           return null;
@@ -278,67 +282,49 @@ export default function Home() {
       let aiTextLog = "";
       let tag = "";
       let replyGreeting: string | undefined;
-      const sentences = new Array<string>();
+      const sentences: string[] = [];
+
+      async function publishSentence(rawSentence: string) {
+        const sentence = rawSentence.trim();
+        if (!sentence) return;
+        sentences.push(sentence);
+        aiTextLog += `${tag} ${sentence} `;
+
+        if (replyGreeting === undefined) {
+          const greeting = await greetingRequest;
+          replyGreeting = hasDisplayedReply.current ? "" : greeting;
+          hasDisplayedReply.current = true;
+        }
+        const reply = sentences.join(" ");
+        setAssistantMessage(replyGreeting ? `${replyGreeting} ${reply}` : reply);
+
+        // 括弧内は画面と履歴に残し、音声合成に渡す文からだけ除く。
+        const spoken = replyForSpeech(sentence);
+        if (/[\p{L}\p{N}]/u.test(spoken)) {
+          const [talk] = textsToScreenplay([`${tag} ${spoken}`], koeiroParam);
+          void handleSpeakAi(talk, elevenLabsKey, elevenLabsParam);
+        }
+      }
+
       try {
         while (true) {
           const { done, value } = await reader.read();
+          if (value) receivedMessage += value;
+
+          while (receivedMessage.trim()) {
+            receivedMessage = receivedMessage.trimStart();
+            const tagMatch = receivedMessage.match(/^\[([a-zA-Z]+)\]/);
+            if (tagMatch) {
+              tag = tagMatch[0];
+              receivedMessage = receivedMessage.slice(tag.length).trimStart();
+            }
+            const end = replySentenceEnd(receivedMessage) || (done ? receivedMessage.length : 0);
+            if (!end) break;
+
+            await publishSentence(receivedMessage.slice(0, end));
+            receivedMessage = receivedMessage.slice(end);
+          }
           if (done) break;
-
-          receivedMessage += value;
-
-          // console.log('receivedMessage');
-          // console.log(receivedMessage);
-
-          // 返答内容のタグ部分の検出
-          const tagMatch = receivedMessage.match(/^\[(.*?)\]/);
-          if (tagMatch && tagMatch[0]) {
-            tag = tagMatch[0];
-            receivedMessage = receivedMessage.slice(tag.length);
-
-            console.log('tag:');
-            console.log(tag);
-          }
-
-          // 返答を一単位で切り出して処理する
-          const sentenceMatch = receivedMessage.match(
-            /^(.+[。．！？\n.!?]|.{10,}[、,])/
-          );
-          if (sentenceMatch && sentenceMatch[0]) {
-            const sentence = sentenceMatch[0];
-            sentences.push(sentence);
-
-            console.log('sentence:');
-            console.log(sentence);
-
-            receivedMessage = receivedMessage
-              .slice(sentence.length)
-              .trimStart();
-
-            // 発話不要/不可能な文字列だった場合はスキップ
-            if (
-              !sentence.replace(
-                /^[\s\[\(\{「［（【『〈《〔｛«‹〘〚〛〙›»〕》〉』】）］」\}\)\]]+$/g,
-                ""
-              )
-            ) {
-              continue;
-            }
-
-            const aiText = `${tag} ${sentence}`;
-            const aiTalks = textsToScreenplay([aiText], koeiroParam);
-            aiTextLog += aiText;
-
-            if (replyGreeting === undefined) {
-              const greeting = await greetingRequest;
-              replyGreeting = hasDisplayedReply.current ? "" : greeting;
-              hasDisplayedReply.current = true;
-            }
-            const reply = sentences.join(" ");
-            setAssistantMessage(replyGreeting ? `${replyGreeting} ${reply}` : reply);
-
-            // 音声生成は文章表示とは別に実行する。
-            void handleSpeakAi(aiTalks[0], elevenLabsKey, elevenLabsParam);
-          }
         }
       } catch (e) {
         setChatProcessing(false);
@@ -356,7 +342,7 @@ export default function Home() {
       setChatLog(messageLogAssistant);
       setChatProcessing(false);
     },
-    [systemPrompt, chatLog, handleSpeakAi, openAiKey, elevenLabsKey, elevenLabsParam, openRouterKey]
+    [systemPrompt, chatLog, handleSpeakAi, openAiKey, elevenLabsKey, elevenLabsParam, koeiroParam, openRouterKey]
   );
 
   const handleTokensUpdate = useCallback((tokens: any) => {
@@ -439,7 +425,7 @@ export default function Home() {
             aboveInput={!showChatLog && (
               <div className={badgeStyles.tray}>
                 {assistantMessage ? (
-                  <AssistantText message={assistantMessage} heading={nameBadge} />
+                  <AssistantText message={assistantMessage} heading={nameBadge} sources={assistantSources} />
                 ) : nameBadge}
               </div>
             )}

@@ -146,6 +146,7 @@ export function buildChatMessages(history: ChatMessage[], tone: Tone, settings: 
     role: "system",
     content: `【共通ルール】
 確認できない事実は作らず、未確認であることを案内してください。例文の価格・在庫・納期などは、現在の事実として扱わないでください。
+銘柄と蔵元名は区別し、価格や在庫は確認できた場合だけ案内してください。
 入力の [happy] などの感情タグは無視し、自然な日本語で返してください。
 優先順は、共通ルール、管理者の指示、既定の口調、会話例です。特に指定がなければ2〜5行程度で短く返し、質問する場合は1つずつにしてください。
 
@@ -161,7 +162,8 @@ ${instructions}
 export function requestChatCompletion(
   apiKey: string,
   messages: ChatMessage[],
-  options: { model?: unknown; temperature: number; max_tokens: number; stream: boolean }
+  options: { model?: unknown; temperature: number; max_tokens: number; stream: boolean },
+  search?: { tools: { type: string; parameters: object }[]; signal: AbortSignal }
 ) {
   const defaultModel = process.env.OPENROUTER_MODEL ?? "openai/gpt-4o-mini";
   return fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -172,6 +174,11 @@ export function requestChatCompletion(
       "HTTP-Referer": "http://localhost:3000",
       "X-Title": "ChatVRM Sakestore",
     },
-    body: JSON.stringify({ ...options, model: options.model ?? defaultModel, messages }),
+    signal: search?.signal,
+    body: JSON.stringify({
+      ...options, model: options.model ?? defaultModel, messages,
+      tools: search?.tools,
+      ...(search && { plugins: [{ id: "web", enabled: false }] }),
+    }),
   });
 }

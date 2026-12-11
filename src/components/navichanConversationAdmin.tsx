@@ -1,3 +1,5 @@
+import { NavichanSources } from "@/components/navichanSources";
+import type { ChatSource } from "@/lib/navichanChatSources";
 import { ChangeEvent, useEffect, useState } from "react";
 import {
   ConversationExample, ConversationSettings, exampleLimit, instructionLimit,
@@ -16,7 +18,7 @@ type Props = {
   onReadingExcel: (reading: boolean) => void;
 };
 
-type TestResult = { content: string; examples: ConversationExample[] };
+type TestResult = { content: string; examples: ConversationExample[]; sources?: ChatSource[] };
 
 export function NavichanConversationAdmin({
   settings, tone, onChange, onToneChange, disabled, onReadingExcel,
@@ -157,6 +159,7 @@ export function NavichanConversationAdmin({
           <div className={styles.chatTestResult} aria-live="polite">
             <h2>AIの返答</h2>
             <p>{testResult.content}</p>
+            <NavichanSources sources={testResult.sources} />
             <h3>AIに渡した会話例</h3>
             {testResult.examples.length ? (
               <ol>

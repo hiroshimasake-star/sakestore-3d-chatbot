@@ -1,3 +1,4 @@
+import { isSakeKnowledgeQuestion, searchSakeKnowledge } from "@/lib/navichanKnowledge";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 import { readPublicSettings } from "@/lib/navichanSettingsServer";
@@ -45,6 +46,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const { tone, conversation } = await readPublicSettings();
     const { messages: finalMessages } = buildChatMessages(userMessages, tone, conversation);
+    if (isSakeKnowledgeQuestion(userMessages)) {
+      const { content, sources } = await searchSakeKnowledge(apiKey, finalMessages);
+      if (!stream) return res.status(200).json({ content, sources });
+      res.status(200);
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      const event = JSON.stringify({ choices: [{ delta: { content } }], sources });
+      res.end(`data: ${event}\n\ndata: [DONE]\n\n`);
+      return;
+    }
+
     const upstream = await requestChatCompletion(apiKey, finalMessages, {
       model,
       temperature: typeof temperature === "number" ? temperature : 0.25,

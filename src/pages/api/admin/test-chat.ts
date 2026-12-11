@@ -1,3 +1,4 @@
+import { isSakeKnowledgeQuestion, searchSakeKnowledge } from "@/lib/navichanKnowledge";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { adminAuthConfig, hasAdminSession, unauthorized } from "@/lib/navichanAdminAuth";
 import { buildChatMessages, requestChatCompletion } from "@/lib/navichanChatServer";
@@ -24,9 +25,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: "質問と編集中の設定をご確認ください。" });
     }
 
-    const { messages, selectedExamples } = buildChatMessages(
-      [{ role: "user", content: question.trim() }], settings.tone, draft
-    );
+    const history = [{ role: "user" as const, content: question.trim() }];
+    const { messages, selectedExamples } = buildChatMessages(history, settings.tone, draft);
+    if (isSakeKnowledgeQuestion(history)) {
+      const reply = await searchSakeKnowledge(apiKey, messages);
+      return res.status(200).json({ ...reply, examples: selectedExamples });
+    }
     const result = await requestChatCompletion(apiKey, messages, {
       temperature: 0.7, max_tokens: 200, stream: false,
     });

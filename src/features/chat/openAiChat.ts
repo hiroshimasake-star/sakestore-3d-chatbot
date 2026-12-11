@@ -1,3 +1,4 @@
+import type { ChatSource } from "@/lib/navichanChatSources";
 import { Message } from "../messages/messages";
 import { getWindowAI } from "window.ai";
 
@@ -8,7 +9,8 @@ export async function getChatResponse(messages: Message[], apiKey: string) {
 export async function getChatResponseStream(
   messages: Message[],
   apiKey: string,
-  openRouterKey: string
+  openRouterKey: string,
+  onSources?: (sources: ChatSource[]) => void
 ) {
   console.log("getChatResponseStream (SSE)");
 
@@ -66,6 +68,7 @@ export async function getChatResponseStream(
 
               try {
                 const json = JSON.parse(dataStr);
+                if (Array.isArray(json?.sources)) onSources?.(json.sources);
                 const delta = json?.choices?.[0]?.delta?.content ?? "";
                 if (delta) controller.enqueue(delta); // ✅ stringを流す
               } catch (e) {
